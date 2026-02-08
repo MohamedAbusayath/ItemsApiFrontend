@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spring Boot API Tester</title>
+    <style>
+        :root {
+            --primary: #0066cc;
+            --secondary: #00cc99;
+            --error: #ef4444;
+            --success: #10b981;
+            --bg: #f3f4f6;
+            --text: #1f2937;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: var(--primary);
+            text-align: center;
+            margin-bottom: 2rem;
+            font-size: 2rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        h2 {
+            margin-top: 0;
+            margin-bottom: 1rem;
+            font-size: 1.25rem;
+            color: #374151;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 0.5rem;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1);
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        button:hover {
+            background: #0052a3;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button.secondary {
+            background: var(--secondary);
+        }
+
+        button.secondary:hover {
+            background: #00a37a;
+        }
+
+        pre {
+            background: #111827;
+            color: #e5e7eb;
+            padding: 1rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            min-height: 100px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.9rem;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+        .status-badge.success { background: #d1fae5; color: var(--success); }
+        .status-badge.error { background: #fee2e2; color: var(--error); }
+        .status-badge.loading { background: #e0f2fe; color: var(--primary); }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Inventory API Tester</h1>
+
+    <!-- 1. Get All Items -->
+    <div class="card">
+        <h2>List All Items</h2>
+        <button onclick="getAllItems()" class="secondary">Get All Items</button>
+    </div>
+
+    <!-- 2. Get Item by ID -->
+    <div class="card">
+        <h2>Find Item by ID</h2>
+        <div class="form-row">
+            <input type="number" id="itemId" placeholder="Enter Item ID (e.g., 1)" style="flex: 1;">
+            <button onclick="getItemById()">Search</button>
+        </div>
+    </div>
+
+    <!-- 3. Add New Item -->
+    <div class="card">
+        <h2>Add New Item</h2>
+        <form onsubmit="addItem(event)">
+            <div class="form-row">
+                <input type="text" id="itemName" placeholder="Item Name" required>
+            </div>
+            <div class="form-row">
+                <input type="text" id="itemDesc" placeholder="Item Description" required>
+            </div>
+            <button type="submit">Create Item</button>
+        </form>
+    </div>
+
+    <!-- Results Section -->
+    <div class="card">
+        <h2>API Response</h2>
+        <div id="status"></div>
+        <pre id="output">// Result will appear here...</pre>
+    </div>
+</div>
+
+<script>
+    const API_BASE_URL = 'https://itemapitask.onrender.com';
+
+    // Helper: Display Status
+    function setStatus(type, message) {
+        const el = document.getElementById('status');
+        el.className = `status-badge ${type}`;
+        el.textContent = message;
+    }
+
+    // Helper: Display JSON Output
+    function showOutput(data) {
+        document.getElementById('output').textContent = JSON.stringify(data, null, 2);
+    }
+
+    // 1. Get All Items
+    async function getAllItems() {
+        setStatus('loading', 'Fetching all items...');
+        try {
+            const response = await fetch(`${API_BASE_URL}/items/getAll`);
+            if (!response.ok) throw new Error(`Error: ${response.status} ${response.statusText}`);
+            
+            const data = await response.json();
+            setStatus('success', `Success: Retrieved ${data.length} items`);
+            showOutput(data);
+        } catch (error) {
+            setStatus('error', error.message);
+            showOutput({ error: error.message });
+            console.error(error);
+        }
+    }
+
+    // 2. Get Item by ID
+    async function getItemById() {
+        const id = document.getElementById('itemId').value;
+        if (!id) {
+            alert('Please enter an ID');
+            return;
+        }
+
+        setStatus('loading', `Fetching item ID: ${id}...`);
+        try {
+            const response = await fetch(`${API_BASE_URL}/items/get/${id}`);
+            if (!response.ok) throw new Error(`Error: ${response.status} ${response.statusText}`);
+            
+            const data = await response.json();
+            setStatus('success', 'Item found successfully');
+            showOutput(data);
+        } catch (error) {
+            setStatus('error', error.message);
+            showOutput({ error: error.message });
+            console.error(error);
+        }
+    }
+
+    // 3. Add Item
+    async function addItem(e) {
+        e.preventDefault();
+        
+        const name = document.getElementById('itemName').value;
+        const description = document.getElementById('itemDesc').value;
+
+        if (!name || !description) {
+            alert('Name and Description are required');
+            return;
+        }
+
+        setStatus('loading', 'Creating new item...');
+        
+        const payload = {
+            name: name,
+            description: description
+        };
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/items/add`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) throw new Error(`Error: ${response.status} ${response.statusText}`);
+            
+            const data = await response.json();
+            setStatus('success', 'Item created successfully!');
+            showOutput(data);
+            
+            // Clear form
+            document.getElementById('itemName').value = '';
+            document.getElementById('itemDesc').value = '';
+            
+        } catch (error) {
+            setStatus('error', error.message);
+            showOutput({ error: error.message });
+            console.error(error);
+        }
+    }
+</script>
+
+</body>
+</html>
